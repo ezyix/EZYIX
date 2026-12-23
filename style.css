@@ -583,16 +583,29 @@
     padding-left: 2.5rem; /* Make room for the timeline */
   }
 
-  /* The vertical timeline line */
-  .process-steps::before {
-    content: '';
+  /* The vertical timeline track and scroll-progress fill */
+  .process-timeline-track {
     position: absolute;
-    top: 2rem;
-    bottom: 2rem;
+    top: 2.4rem;
+    bottom: 5rem;
     left: 8px; /* Position line left of the steps */
     width: 2px;
     background: color-mix(in srgb, var(--border) 60%, transparent);
+    border-radius: 999px;
     z-index: 1;
+    pointer-events: none;
+  }
+
+  .process-timeline-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    background: var(--accent);
+    border-radius: 999px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+    will-change: height;
   }
 
   .process-step {
@@ -600,11 +613,15 @@
     padding: 1.75rem 0;
     border-bottom: 1px solid var(--border);
     position: relative;
-    /* Added transitions for Focus Timeline effect */
-    transition: transform 0.4s ease, opacity 0.4s ease, filter 0.4s ease, border-color 0.35s;
+    transition: opacity 0.45s ease, filter 0.45s ease, border-color 0.35s;
   }
 
-  /* Glowing dot/bullet for each step */
+  .process-step .step-num,
+  .process-step .step-content {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s;
+  }
+
+  /* Dot/bullet for each step */
   .process-step::before {
     content: '';
     position: absolute;
@@ -615,30 +632,58 @@
     border-radius: 50%;
     background: var(--surface-3, var(--border));
     z-index: 2;
-    transition: background 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease;
+    transition: background 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
   }
 
-  /* FOCUS TIMELINE EFFECT USING :has() */
-  /* Fallback for browsers that don't support :has - though modern edge is fine */
-  .process-steps:hover .process-step {
+  /* SCROLL-DRIVEN TIMELINE STATES */
+  .process-steps .process-step.reveal.visible {
+    transition: transform 0.65s ease, opacity 0.45s ease, filter 0.45s ease, border-color 0.35s;
+  }
+
+  /* Upcoming steps below active stay faded and blurred */
+  .process-steps .process-step.reveal.visible.is-upcoming,
+  .process-steps .process-step:not(.reveal).is-upcoming {
     opacity: 0.4;
     filter: blur(1px);
   }
-  
-  .process-steps .process-step:hover {
+
+  /* Passed steps stay sharp and readable; their dots stay colored without glow */
+  .process-steps .process-step.reveal.visible.is-passed,
+  .process-steps .process-step:not(.reveal).is-passed {
     opacity: 1;
     filter: blur(0px);
+  }
+
+  .process-steps .process-step.is-passed::before {
+    background: var(--accent);
+    box-shadow: none;
+    transform: scale(1);
+  }
+
+  /* Active step is highlighted and its dot glows */
+  .process-steps .process-step.reveal.visible.is-active,
+  .process-steps .process-step:not(.reveal).is-active {
+    opacity: 1;
+    filter: blur(0px);
+  }
+
+  .process-steps .process-step.is-active .step-num,
+  .process-steps .process-step.is-active .step-content {
     transform: translateX(5px);
   }
 
-  .process-step:hover::before {
+  .process-steps .process-step.is-active::before {
     background: var(--accent);
     box-shadow: 0 0 16px var(--accent);
     transform: scale(1.3);
   }
 
-  .process-step:hover .step-content h4 {
+  .process-steps .process-step.is-active .step-content h4 {
     color: var(--accent);
+  }
+
+  .process-steps .process-step.is-active .step-num {
+    color: var(--ink-soft);
   }
   .step-num {
     font-family: 'Clash Display', sans-serif;

@@ -168,29 +168,32 @@
     <h2>Simple process,<br>exceptional results</h2>
   </div>
   <div class="process-grid">
-    <div class="process-steps">
-      <div class="process-step reveal">
+    <div class="process-steps" id="processSteps">
+      <div class="process-timeline-track" aria-hidden="true">
+        <div class="process-timeline-fill" id="processTimelineFill"></div>
+      </div>
+      <div class="process-step reveal is-active">
         <span class="step-num">01</span>
         <div class="step-content">
           <h4>Discovery Call</h4>
           <p>We start with a free consultation to understand your goals, timeline, and budget. No commitment, no pressure.</p>
         </div>
       </div>
-      <div class="process-step reveal">
+      <div class="process-step reveal is-upcoming">
         <span class="step-num">02</span>
         <div class="step-content">
           <h4>Design & Prototype</h4>
           <p>We create wireframes and mockups for your approval before writing a single line of code. You stay in control.</p>
         </div>
       </div>
-      <div class="process-step reveal">
+      <div class="process-step reveal is-upcoming">
         <span class="step-num">03</span>
         <div class="step-content">
           <h4>Build & Iterate</h4>
           <p>Development sprints with regular demos. Your feedback shapes every step of the process.</p>
         </div>
       </div>
-      <div class="process-step reveal">
+      <div class="process-step reveal is-upcoming">
         <span class="step-num">04</span>
         <div class="step-content">
           <h4>Launch & Support</h4>
@@ -831,6 +834,87 @@ observer.observe(hero);
 
   // Start automatic slideshow
   startProjectTimer();
+</script>
+<script>
+  // ===== PROCESS SCROLL TIMELINE =====
+  (function () {
+    const container = document.getElementById('processSteps');
+    const track = container ? container.querySelector('.process-timeline-track') : null;
+    const fill = document.getElementById('processTimelineFill');
+    const steps = container ? Array.from(container.querySelectorAll('.process-step')) : [];
+    if (!container || !track || !fill || steps.length === 0) return;
+
+    let dotOffsets = [];
+    let rafId = null;
+
+    function measureDots() {
+      dotOffsets = steps.map((step) => {
+        const beforeStyle = window.getComputedStyle(step, '::before');
+        const dotTop = parseFloat(beforeStyle.top) || 33.6;
+        const dotHeight = parseFloat(beforeStyle.height) || 10;
+        return step.offsetTop + dotTop + dotHeight / 2;
+      });
+
+      const firstY = dotOffsets[0];
+      const lastY = dotOffsets[dotOffsets.length - 1];
+      track.style.top = `${firstY}px`;
+      track.style.height = `${Math.max(0, lastY - firstY)}px`;
+    }
+
+    function updateTimeline() {
+      rafId = null;
+      if (dotOffsets.length !== steps.length) measureDots();
+
+      const firstY = dotOffsets[0];
+      const lastY = dotOffsets[dotOffsets.length - 1];
+      const totalSpan = Math.max(1, lastY - firstY);
+
+      const rect = container.getBoundingClientRect();
+      const triggerY = window.innerHeight * 0.55;
+      const localY = triggerY - rect.top;
+
+      // Clamp fill height smoothly between first and last dot
+      const clampedY = Math.max(firstY, Math.min(lastY, localY));
+      const progress = (clampedY - firstY) / totalSpan;
+      fill.style.height = `${(progress * 100).toFixed(2)}%`;
+
+      // Determine active step (last dot passed by trigger line, minimum 0)
+      let activeIndex = 0;
+      for (let i = 0; i < dotOffsets.length; i++) {
+        if (localY >= dotOffsets[i]) {
+          activeIndex = i;
+        }
+      }
+
+      steps.forEach((step, idx) => {
+        step.classList.toggle('is-passed', idx < activeIndex);
+        step.classList.toggle('is-active', idx === activeIndex);
+        step.classList.toggle('is-upcoming', idx > activeIndex);
+      });
+    }
+
+    function requestUpdate() {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateTimeline);
+      }
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', () => {
+      measureDots();
+      requestUpdate();
+    }, { passive: true });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        measureDots();
+        updateTimeline();
+      });
+    }
+
+    measureDots();
+    updateTimeline();
+  })();
 </script>
 </body>
 </html>
